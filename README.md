@@ -22,32 +22,64 @@ A multithreaded C# CLI for digital media processing using FFMPEG. Transcode as m
 - As many concurrent processes as your system can handle
 
 ## ℹ️ Requirements
-- .NET 10.0 Runtime
 - [FFmpeg](https://ffmpeg.org/download.html) installed and available on your `PATH` (FFMP does **not** ship FFmpeg)
   - Windows: `winget install ffmpeg`
   - macOS: `brew install ffmpeg`
   - Linux: e.g. `sudo apt install ffmpeg`
 
+The release builds are self-contained: they include everything FFMP needs to run, so you do **not** need to install .NET.
+Only if you want to build FFMP yourself, you need the [.NET 10 SDK](https://dotnet.microsoft.com/download) (see [Building from Source](#-building-from-source)).
+
 ## 🛠️ Installation
 
-1. Go to the [Releases](https://github.com/chrstph-gg/FFMP/releases/latest) page and Download the latest Version for your OS
-2. Open a Terminal/CMD Window
+1. Go to the [Releases](https://github.com/chrstph-gg/FFMP/releases/latest) page and download the ZIP for your system:
+
+   | System | File |
+   |---|---|
+   | Windows (x64) | `FFMP-<version>-win.zip` |
+   | macOS (Apple Silicon) | `FFMP-<version>-mac-arm64.zip` |
+   | macOS (Intel) | `FFMP-<version>-mac-x64.zip` |
+   | Linux (x64) | `FFMP-<version>-linux.zip` |
+
+2. Extract the ZIP into a folder of your choice, e.g. `C:\Tools\FFMP` or `~/ffmp`. Keep all files together: `FFMP` depends on the other files in that folder.
+3. Open a terminal (Command Prompt / PowerShell on Windows) and check that it works:
+
+   ```bash
+   # Windows
+   C:\Tools\FFMP\FFMP.exe --version
+
+   # macOS / Linux
+   ~/ffmp/FFMP --version
+   ```
+
+4. *(Optional)* Add the folder to your `PATH`, so you can simply run `FFMP` from anywhere.
+
+**macOS:** FFMP is not notarized by Apple, so macOS may block it after downloading ("cannot be opened because the developer cannot be verified"). Remove the quarantine flag once:
+
+```bash
+xattr -dr com.apple.quarantine ~/ffmp
+```
+
+**macOS / Linux:** If you get a "permission denied" error, make the file executable with `chmod +x ~/ffmp/FFMP`.
 
 ## 💻 Usage
+
+The examples below call `FFMP`, assuming the folder is on your `PATH`. Otherwise, use the full path to the program, e.g. `C:\Tools\FFMP\FFMP.exe` on Windows or `~/ffmp/FFMP` on macOS/Linux.
+Run `FFMP --help` to see all options.
 
 ### General Usage
 
 FFMP's usage is almost identical to FFMPEG, consider this simple example:
 
 ```bash
-dotnet path/to/FFMP.dll --codec libx265 --preset fast -d "/path/to/input/files" --output-pattern "/path/to/output/files/{{name}}_compressed{{ext}}" --threads 2
+FFMP --codec libx265 --preset fast -d "/path/to/input/files" --output-pattern "/path/to/output/files/{{name}}_compressed{{ext}}" --threads 2
 ```
 Using FFMP for a single file doesn't really make sense. Use this tool if you have a folder of videos you want to process.
 
 You can also use a text-file with paths to video files as an input like this:
 
 ```bash
-dotnet path/to/FFMP.dll --codec libx265 --preset fast -f "/path/to/videos.txt" --output-pattern "/path/to/output/files/{{name}}_compressed{{ext}}" --threads 2
+FFMP --codec libx265 --preset fast -f "/path/to/videos.txt" --output-pattern "/path/to/output/files/{{name}}_compressed{{ext}}" --threads 2
 ```
 
 You can adjust your codec by using any codec that is installed on your system behind the `--codec` parameter. Same goes for the preset in `--preset`.
@@ -57,7 +89,7 @@ If you need to pass any other arguments to FFMPEG (like audio codecs, video bitr
 ### Advanced Arguments for FFMPEG
 
 ```bash
-dotnet path/to/FFMP.dll --codec libx265 --preset fast -f "/path/to/videos.txt" --output-pattern "/path/to/output/files/{{name}}_compressed{{ext}}" --threads 2 -- -crf 22 -pix_fmt yuv420p10le -c:a libopus -b:a 320k -c:s copy
+FFMP --codec libx265 --preset fast -f "/path/to/videos.txt" --output-pattern "/path/to/output/files/{{name}}_compressed{{ext}}" --threads 2 -- -crf 22 -pix_fmt yuv420p10le -c:a libopus -b:a 320k -c:s copy
 ```
 Everything behind the `--` indicator is passed directly to FFMPEG.
 
@@ -69,12 +101,12 @@ Not only can you provide directories or txt-files as sources, multiple videos ar
 **Converting using a directory**
 
 ```bash
-dotnet path/to/FFMP.dll --convert -d "/path/to/videos/directory" --output-pattern "/path/to/output/files/{{name}}_compressed.mkv"
+FFMP --convert -d "/path/to/videos/directory" --output-pattern "/path/to/output/files/{{name}}_compressed.mkv"
 ```
 
 **Converting using a txt-file**
 ```bash
-dotnet path/to/FFMP.dll --convert -f "/path/to/videos.txt" --output-pattern "/path/to/output/files/{{name}}_compressed.mkv"
+FFMP --convert -f "/path/to/videos.txt" --output-pattern "/path/to/output/files/{{name}}_compressed.mkv"
 ```
 
 ### Other Options
@@ -91,6 +123,24 @@ In a txt-file, put one path per line. Empty lines are ignored and surrounding qu
 If a file fails or processing is cancelled with `Ctrl+C`, incomplete output files are removed so they aren't skipped on the next run. FFMP exits with code `0` on success, `1` if any file failed, and `130` if it was cancelled.
 
 For more ffmpeg options, visit [ffmpeg's documentation](https://ffmpeg.org/ffmpeg.html).
+
+## 🔨 Building from Source
+
+Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download).
+
+```bash
+git clone https://github.com/chrstph-gg/FFMP.git
+cd FFMP
+
+# Run directly
+dotnet run -- --help
+
+# Build a self-contained release for your system
+# (runtime identifiers: win-x64, osx-x64, osx-arm64, linux-x64)
+dotnet publish -c Release -r win-x64 --self-contained true -o publish/win-x64
+```
+
+A plain `dotnet build` produces `FFMP.dll` in `bin/`, which you can run with `dotnet path/to/FFMP.dll` (requires the .NET 10 Runtime).
 
 ## 🤝 Contributing
 
